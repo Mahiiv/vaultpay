@@ -34,6 +34,8 @@ test('VaultPay API',async t=>{
   const sessions=[]
   let expired=false
   stripe.checkout.sessions.create=async (input,options)=>{
+    assert.deepEqual(input.allowed_payment_method_types,['card'])
+    assert.equal('payment_method_types' in input,false)
     assert.equal(input.line_items[0].price_data.unit_amount,1234567)
     assert.match(options.idempotencyKey,/^vaultpay-/)
     const session={...input,object:'checkout.session',id:'cs_test_'+random(),livemode:false,

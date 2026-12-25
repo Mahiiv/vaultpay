@@ -28,7 +28,7 @@ export async function checkout(db, stripe, origin, invoiceId, clientId) {
     }
     const path = origin + '/invoices/' + bill.id
     const session = await sessions.create({
-      mode:'payment', payment_method_types:['card'], customer_email:bill.email,
+      mode:'payment', allowed_payment_method_types:['card'], customer_email:bill.email,
       client_reference_id:bill.id,
       metadata:{ invoiceId:bill.id, clientId, attempt:String(bill.attempt) },
       line_items:[{ quantity:1, price_data:{

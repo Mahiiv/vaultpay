@@ -35,3 +35,7 @@ The user supplied the Sprint 20 VaultPay brief and asked Codex to implement and 
 **Implementation.** React guards the action synchronously and shows a busy state. Express serves the compiled Vite bundle and all API endpoints. The Render Blueprint uses private Postgres connectivity and generated deployment passwords. Stripe and email account credentials are provisioned separately.
 
 **References.** [Stripe webhooks](https://docs.stripe.com/webhooks), [Checkout fulfillment](https://docs.stripe.com/checkout/fulfillment), [Stripe idempotency](https://docs.stripe.com/api/idempotent_requests), [Nodemailer test capture](https://nodemailer.com/transports/stream), [Render Free](https://render.com/docs/free).
+
+## Stripe sandbox validation
+
+**Follow-up.** Configure and verify a temporary Stripe sandbox. The first real sandbox request returned a validation error for the older payment_method_types option. The installed Stripe SDK (API version 2026-12-16.endive) uses allowed_payment_method_types to filter Checkout methods. The server now requests cards through that field. A regression test checks the request shape and an isolated invoice successfully created a hosted test Checkout Session. Session creation alone does not establish payment.
