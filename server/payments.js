@@ -1,4 +1,13 @@
 import { error } from './db.js'
+import Stripe from 'stripe'
+
+export function sandboxClient(key, signingSecret) {
+  // The CLI also issues short-lived keys for claimable sandboxes.
+  if (key && !/^(?:sk|rk|rkcs)_test_[A-Za-z0-9]+$/.test(key))
+    throw Error('Only Stripe sandbox keys are accepted')
+  if (!key || !signingSecret?.startsWith('whsec_') || signingSecret.length <= 6) return null
+  return new Stripe(key, {maxNetworkRetries:1,timeout:10000})
+}
 
 // The row lock covers session lookup and creation across tabs and processes.
 // Use the same Stripe key even if the process dies before committing the ID.

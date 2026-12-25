@@ -2,6 +2,8 @@
 
 A test-mode billing portal for Nexus Corporate Services. React and Express share a single origin. PostgreSQL stores accounts, sessions, invoices, receipt jobs and PDF files.
 
+[Open VaultPay](https://vaultpay-mahiiv-eg1m.onrender.com)
+
 ## First sign-in
 
 All accounts use the same sign-in page. There is no public registration or role selector. The Render Blueprint creates separate random initial passwords in the web service's **Environment** tab. Never share the API keys, database URL or JWT signing secret with reviewers.
@@ -32,6 +34,21 @@ The included render.yaml provisions a Node web service and a private PostgreSQL 
 
 **Review window.** [Render Free](https://render.com/docs/free) can sleep when idle, restricts SMTP ports 25, 465 and 587, and expires free Postgres after 30 days. Export or migrate before expiry. Background retries resume at startup. This build is for coursework, with no real charges.
 
+## Temporary Stripe sandbox on Windows
+
+For a short demo without a business account, Stripe's [CLI sandbox](https://docs.stripe.com/cli/sandbox) provides temporary test credentials. They expire after seven days unless claimed. For a 30-day evaluation, request access to a dedicated sandbox from the project owner. Never send anyone a screenshot showing keys or a claim link.
+
+1. In PowerShell install the [Stripe CLI](https://github.com/stripe/stripe-cli#installation) with `winget install Stripe.StripeCLI`. Reopen PowerShell.
+2. While signed out of the CLI, replace the example address with your own and run `stripe sandbox create --email you@example.com`. Keep the resulting **secret_key** private. A claimable sandbox can use an **rkcs_test_** key.
+3. For this deployment only, run the following command once in the same CLI profile if your test key permits webhook creation. Other installations must use their own trusted service URL.
+
+```powershell
+stripe webhook_endpoints create --url="https://vaultpay-mahiiv-eg1m.onrender.com/api/webhooks/stripe" -d "enabled_events[0]=checkout.session.completed" -d "enabled_events[1]=checkout.session.async_payment_succeeded"
+```
+
+4. Set **STRIPE_SECRET_KEY** to the sandbox secret_key and **STRIPE_WEBHOOK_SECRET** to the endpoint's returned **secret** in Render Environment. Save and deploy. Never put them in GitHub. If the sandbox can't create a webhook, use a team-provided sandbox or the local listener below with its own signing secret.
+5. Remove or replace expired credentials. Temporary sandbox availability and key permissions depend on Stripe. A working test checkout alone does not enable email delivery.
+
 ## Run locally
 
 Use Node 24 and an empty PostgreSQL 17 database. Copy .env.example to .env. Set DATABASE_URL and generate separate random values for JWT_SECRET and each initial password. One way to generate each value locally is `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep the file private.
@@ -43,7 +60,7 @@ npm run build
 npm start
 ```
 
-Open http://localhost:3000. For local payments, run `stripe listen --forward-to localhost:3000/api/webhooks/stripe` and use the CLI signing secret for that run. Use the deployed endpoint's own signing secret on Render.
+Open http://localhost:3000. For local payments, run `stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to http://localhost:3000/api/webhooks/stripe` and use the CLI signing secret for that run. Use the deployed endpoint's own signing secret on Render.
 
 ## Access and payment checks
 

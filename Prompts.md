@@ -18,6 +18,8 @@ The user supplied the Sprint 20 VaultPay brief and asked Codex to implement and 
 
 **Review.** The tests stub Stripe session creation and retrieval. They sign local JSON fixtures using the SDK test helper, then exercise invalid signatures, mismatched totals, stale attempts, duplicate delivery and concurrent requests. These fixtures are isolated to tests. There is no payment simulation endpoint in the deployed server.
 
+**Follow-up.** An invite-only signup screen led to a review of the official Stripe CLI sandbox documentation. The server now recognizes the temporary claimable sandbox key format. Tests cover key acceptance, missing webhook configuration and live key rejection without contacting Stripe. Provider-side permissions still need verification.
+
 ## PDF buffer and delivery
 
 **Request.** Generate a professional receipt with the Nexus logo, details and a PAID stamp. Save it and email it to the registered client.

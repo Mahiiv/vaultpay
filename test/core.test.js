@@ -8,8 +8,21 @@ import Stripe from 'stripe'
 import { createApp } from '../server/app.js'
 import { setup, database } from '../server/db.js'
 import { receiptWorker } from '../server/receipts.js'
+import { sandboxClient } from '../server/payments.js'
 
 const random=()=>randomBytes(32).toString('hex')
+
+test('only sandbox secret keys enable checkout, including temporary CLI keys',()=>{
+  const signingSecret='whsec_'+random()
+  for (const prefix of ['sk_test_', 'rk_test_', 'rkcs_test_']) {
+    const key=prefix+random()
+    assert.ok(sandboxClient(key,signingSecret).checkout.sessions)
+    assert.equal(sandboxClient(key,undefined),null)
+  }
+  for (const prefix of ['sk_live_', 'rk_live_', 'rkcs_live_', 'pk_test_', 'other_'])
+    assert.throws(()=>sandboxClient(prefix+random(),signingSecret),/Only Stripe sandbox/)
+  assert.equal(sandboxClient('',signingSecret),null)
+})
 
 test('VaultPay API',async t=>{
   const db=process.env.TEST_DATABASE_URL?database(process.env.TEST_DATABASE_URL):new PGlite()
