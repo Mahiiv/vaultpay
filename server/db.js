@@ -44,14 +44,33 @@ export async function setup(db, env) {
     for (const statement of sql.split(';')) {
       if (statement.trim()) await tx.query(statement)
     }
-    // Initial accounts have separate, randomly generated deployment passwords.
-    // Password changes in the portal survive new deployments.
-    for (const [name,email,role,password] of [
+    const demoAccounts = [
       ['Nexus Corporate Services','admin@nexus.example','Admin',env.ADMIN_PASSWORD],
       ['Meridian Studio','billing@meridian.example','Client',env.CLIENT_PASSWORD],
       ['Atlas Partners','billing@atlas.example','Client',env.ATLAS_PASSWORD]
-    ]) {
-      if ((await tx.query('SELECT id FROM accounts WHERE email=$1',[email])).rows.length) continue
+    ]
+    // Claim each reset once, in the same transaction as the password updates.
+    // A restart must never undo a password chosen later in the portal.
+    const reset = env.DEMO_RESET_ID && (await tx.query(
+      'INSERT INTO demo_password_resets(reset_id) VALUES($1) ON CONFLICT DO NOTHING RETURNING reset_id',
+      [env.DEMO_RESET_ID]
+    )).rows.length > 0
+    if (reset) {
+      const passwords = demoAccounts.map(row => row[3])
+      if (new Set(passwords).size !== passwords.length ||
+          passwords.some(p => !p || p.length < 16 || p.length > 180))
+        throw Error('A demo reset requires three distinct passwords of 16 to 180 characters')
+    }
+    for (const [name,email,role,password] of demoAccounts) {
+      const {rows:[account]} = await tx.query('SELECT id,role FROM accounts WHERE email=$1 FOR UPDATE',[email])
+      if (account) {
+        if (reset) {
+          if (account.role !== role) throw Error('Unexpected demo account role')
+          await tx.query('UPDATE accounts SET password_hash=$1 WHERE id=$2',[await hash(password),account.id])
+          await tx.query('DELETE FROM sessions WHERE owner_id=$1',[account.id])
+        }
+        continue
+      }
       if (!password && role === 'Client') continue
       if (!password || password.length < 16) throw Error('Initial passwords must be at least 16 characters')
       await tx.query('INSERT INTO accounts(name,email,role,password_hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',

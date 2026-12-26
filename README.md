@@ -4,17 +4,25 @@ A test-mode billing portal for Nexus Corporate Services. React and Express share
 
 [Open VaultPay](https://vaultpay-mahiiv-eg1m.onrender.com)
 
-## First sign-in
+## Sign in
 
-All accounts use the same sign-in page. There is no public registration or role selector. The Render Blueprint creates separate random initial passwords in the web service's **Environment** tab. Never share the API keys, database URL or JWT signing secret with reviewers.
+Open the [VaultPay sign-in page](https://vaultpay-mahiiv-eg1m.onrender.com/login). Use one email below and the **matching password provided privately** by the project owner. Passwords are case-sensitive. If your browser saved an older password, replace it before signing in.
 
-| Role | Email | Initial password variable |
+| Account | Email | Opens |
 | --- | --- | --- |
-| Admin | admin@nexus.example | ADMIN_PASSWORD |
-| Client | billing@meridian.example | CLIENT_PASSWORD |
-| Client | billing@atlas.example | ATLAS_PASSWORD |
+| Nexus administrator | `admin@nexus.example` | Billing overview and all clients |
+| Meridian Studio | `billing@meridian.example` | Meridian invoices only |
+| Atlas Partners | `billing@atlas.example` | Atlas invoices only |
 
-The server reads these passwords when creating the accounts. Later changes use the profile menu and revoke existing sessions. Changing the environment alone does not reset a stored password.
+There is no public registration or role selector. To change your password, open your profile menu and select **Change password**. Changing it signs you out on all devices.
+
+### Demo account recovery for the deployment owner
+
+The names `ADMIN_PASSWORD`, `CLIENT_PASSWORD` and `ATLAS_PASSWORD` identify private Render settings for Nexus, Meridian and Atlas respectively. Typing these names into the password field will fail. The app uses their values when creating the accounts. A password changed in the portal takes precedence after that.
+
+To reset all three demo accounts together, set three distinct new passwords (16–180 characters each) in Render, set `DEMO_RESET_ID` to a new UUID, then save and deploy once. The server records the UUID, updates only the demo passwords and revokes their existing sessions in one transaction. Reusing that UUID or restarting the service leaves later password changes intact. Never publish passwords or service secrets.
+
+## Try the billing flow
 
 1. As Admin, use **Clients → Add client** to register a mailbox you control. Copy the password shown once and provide it privately. Sample addresses ending in .example skip external delivery.
 2. Choose **New invoice**, select the client, enter the service, USD amount and due date. An invoice has one line item. The server stores integer cents. Dates use New York time.

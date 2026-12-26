@@ -9,7 +9,7 @@ import { hash, matches, invoiceQuery, error, today } from './db.js'
 import { makePDF } from './receipts.js'
 import { checkout, webhook } from './payments.js'
 
-const email=z.email().max(150).toLowerCase()
+const email=z.string().trim().toLowerCase().pipe(z.email().max(150))
 const password=z.string().min(1).max(180)
 const printable=max=>z.string().trim().min(2).max(max).regex(/^[ -~\u00c0-\u00ff]+$/)
 const clientForm=z.strictObject({name:printable(60),email})
@@ -60,7 +60,11 @@ export function createApp({db,secret,origin,proxy=false,stripe,webhookSecret,del
     if (!await matches(body.password,account?.password_hash || await dummyHash) || !account)
       throw error(401,'Incorrect email or password.')
     const jti=randomUUID()
-    await db.query(`INSERT INTO sessions(id,owner_id,expires) VALUES($1,$2,now()+interval '1 hour')`,[jti,account.id])
+    // If a reset happened while checking the password, discard this login.
+    const session=await db.query(`INSERT INTO sessions(id,owner_id,expires)
+      SELECT $1,id,now()+interval '1 hour' FROM accounts WHERE id=$2 AND password_hash=$3
+      FOR SHARE RETURNING id`,[jti,account.id,account.password_hash])
+    if (!session.rows.length) throw error(401,'Please sign in again.')
     const token=jwt.sign({sub:account.id,jti},secret,{issuer,audience,algorithm:'HS256',expiresIn:'1h'})
     res.cookie(cookie,token,{...options,maxAge:3600000})
     res.json({role:account.role})

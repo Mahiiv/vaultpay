@@ -12,6 +12,12 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires timestamptz NOT NULL
 );
 
+-- Only the deployment operator can request a new demo password reset.
+CREATE TABLE IF NOT EXISTS demo_password_resets (
+  reset_id uuid PRIMARY KEY,
+  applied_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS invoices (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   number integer GENERATED ALWAYS AS IDENTITY (START WITH 1001) UNIQUE,
